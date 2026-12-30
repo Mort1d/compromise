@@ -67,3 +67,14 @@ test('only the inflected word is plural', t => {
   t.equal(cars.text(), 'the sports cars are here', here + 'and back')
   t.end()
 })
+
+test('the other words keep their tags', t => {
+  const doc = nlp('we hired a young kid (Oliver).')
+  doc.nouns().toPlural()
+  t.equal(doc.nouns().last().text(), 'young kid (Olivers).', here + 'still a noun')
+
+  const custom = nlp('the dog houses are red', { 'dog house': 'Building' })
+  custom.nouns().toSingular()
+  t.equal(custom.match('#Building').text(), 'dog house', here + 'custom lexicon')
+  t.end()
+})

@@ -46,8 +46,13 @@ const replaceRoot = function (m, root, words, str) {
     return found.replaceWith(str, keep)
   }
   const last = found.terms().eq(words.length - 1).replaceWith(str.slice(head.length), keep)
-  // see if the new phrase is a name - 'Christian church'
+  // tag the new phrase from scratch, in case it is a name - 'Christian church'
+  const terms = found.docs[0]
+  const tags = terms.map(term => Array.from(term.tags))
+  terms.forEach(term => (term.tags = new Set()))
   retag(found, ['index'])
+  // but keep the tags it had
+  found.terms().forEach((term, i) => term.tag(tags[i]))
   return last
 }
 

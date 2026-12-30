@@ -16,7 +16,9 @@ test('toPlural leaves the rest of the noun alone', t => {
     ['Baby, when is it?', 'Babies, when is it?'],
     // hyphens
     ['the check-in desk is closed', 'the check-in desks are closed'],
-    ['his father-in-law is here', 'his father-in-laws are here'],
+    ['she has a box-cutter', 'she has box-cutters'],
+    // emoticons
+    ['a good job ;-)', 'good jobs ;-)'],
   ]
   arr.forEach(([str, want]) => {
     const doc = nlp(str)
@@ -37,6 +39,9 @@ test('toSingular leaves the rest of the noun alone', t => {
     ['the U.N. inspectors are here', 'the U.N. inspector is here'],
     ['the jalapeño peppers are hot', 'the jalapeño pepper is hot'],
     ['the McCormick reapers are old', 'the McCormick reaper is old'],
+    ['Hindu groups protest.', 'A Hindu group protests.'],
+    // nothing to singularize
+    ['the Galaxy Tab S, and more', 'the Galaxy Tab S, and more'],
   ]
   arr.forEach(([str, want]) => {
     const doc = nlp(str)

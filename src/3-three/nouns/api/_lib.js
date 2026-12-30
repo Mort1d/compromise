@@ -1,4 +1,5 @@
 import { keepTags as keep } from '../../_lib.js'
+import { retag } from '../../../API/_helpers.js'
 import { matchCase } from '../../../1-one/change/api/lib/_case.js'
 
 // new words have no chunk, and .nouns() needs one to find them again
@@ -23,21 +24,31 @@ const isPluralAcronym = root => /^\p{Lu}{2,}s$/u.test(root.text('trim'))
 // these stay as they are, and so do the words around them - "boys'", 'CDs', 'cats/dogs'
 const isFixed = root => isPossessive(root) || isPluralAcronym(root) || root.text().includes('/')
 
-// the words of a noun, without any punctuation - 'song "Lakota"' -> ['song', 'Lakota']
-const getWords = (root, form) => (root.docs[0] || []).map(term => term[form]).filter(Boolean)
+const hasLetter = /[\p{L}\p{N}]/u
+
+// the words of a noun, without their punctuation, or any emoticon after them - 'dog house ;)'
+const getWords = function (root, form) {
+  const words = (root.docs[0] || []).map(term => term[form])
+  while (words.length > 0 && !hasLetter.test(words.at(-1))) {
+    words.pop()
+  }
+  return words
+}
 
 // swap the inflected words, and return them. Only the last word of 'song "Lakota"' has a
 // new form, so the others keep their quotes, brackets, hyphens and tags
 const replaceRoot = function (m, root, words, str) {
-  let found = m.match(root)
-  const head = words.slice(0, -1).join(' ') + ' '
+  const found = m.match(root)
+  const head = words.slice(0, -1).map(word => word + ' ').join('')
   // a contraction is replaced as one
-  const isSame = found.terms().length === words.length && found.text('normal') === root.text('normal')
-  if (isSame && words.length > 1 && str.startsWith(head)) {
-    found = found.lastTerm()
-    str = str.slice(head.length)
+  const isWhole = root.has('@hasContraction') || found.text('normal') !== root.text('normal')
+  if (isWhole || !str.startsWith(head)) {
+    return found.replaceWith(str, keep)
   }
-  return found.replaceWith(str, keep)
+  const last = found.terms().eq(words.length - 1).replaceWith(str.slice(head.length), keep)
+  // see if the new phrase is a name - 'Christian church'
+  retag(found, ['index'])
+  return last
 }
 
 export { getWords, replaceRoot, matchCase, setChunk, hasApostrophe, isPossessive, isFixed }

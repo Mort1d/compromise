@@ -22,8 +22,8 @@ const nounToSingular = function (m, parsed, opts = {}) {
   const words = getWords(parsed.root, 'normal')
   const str = words.join(' ')
   const single = toSingular(str, model)
-  // nothing to do - 'sheep', or a lone 's'
-  if (!single || single === str) {
+  // nothing to do - 'sheep', or the lone 's' of 'Galaxy Tab S'
+  if (single === str || /(^| )$/.test(single)) {
     return m
   }
   // decide this before the phrase is changed
@@ -36,9 +36,9 @@ const nounToSingular = function (m, parsed, opts = {}) {
   if (agree) {
     fixDeterminer(withAdjectives(m), 'singular')
   }
-  const after = replaceRoot(m, parsed.root, words, single)
+  const after = replaceRoot(m, parsed.root, words, single).tag(Sing, 'toSingular')
   // the words before it may be plural too - 'sports cars'
-  m.match(parsed.root).tag(Sing, 'toSingular')
+  m.match(parsed.root).match('#Plural').tag(Sing, 'toSingular')
   setChunk(after)
   // the conversion works on the normalized text, so put the original case back
   const terms = after.docs[0] || []

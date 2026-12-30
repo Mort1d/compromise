@@ -15,6 +15,9 @@ const nounToPlural = function (m, parsed, opts = {}) {
   // inflect the root noun
   const words = getWords(parsed.root, 'text')
   const str = words.join(' ')
+  if (!str) {
+    return m
+  }
   let plural = toPlural(str, model)
   // 'MOUSE' -> 'MICE'
   if (str === str.toUpperCase()) {

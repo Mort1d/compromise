@@ -32,9 +32,8 @@ jobs:
         run: pnpm test:types && pnpm lint
       - if: matrix.part == 'source' && !cancelled()
         run: |
-          set -o pipefail
           npx tape "./tests/**/*.test.js" > tap.txt && code=0 || code=$?
-          grep '^not ok' tap.txt | head -60
+          grep '^not ok' tap.txt | head -60 || true
           grep -E '^# (tests|pass|fail)' tap.txt
           exit $code
       - if: matrix.part == 'source' && !cancelled()
@@ -45,7 +44,7 @@ jobs:
         run: |
           npx tape ./scripts/test/smoke.test.js | tail -5
           TESTENV=prod npx tape "./tests/**/*.test.js" > tap.txt && code=0 || code=$?
-          grep '^not ok' tap.txt | head -60
+          grep '^not ok' tap.txt | head -60 || true
           grep -E '^# (tests|pass|fail)' tap.txt
           exit $code
       - if: matrix.part == 'build' && !cancelled()

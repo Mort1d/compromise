@@ -1,0 +1,58 @@
+name: lab
+on:
+  push:
+    branches: ['lab/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [fix, dev]
+        part: [source, build]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - if: matrix.code == 'dev'
+        run: git checkout bd11fc7f8e61acd203bad17af53ac55871a2e068 -- src
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b
+        with:
+          install: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.part == 'source'
+        run: pnpm test:types && pnpm lint
+      - if: matrix.part == 'source' && !cancelled()
+        run: |
+          set -o pipefail
+          npx tape "./tests/**/*.test.js" > tap.txt && code=0 || code=$?
+          grep '^not ok' tap.txt | head -60
+          grep -E '^# (tests|pass|fail)' tap.txt
+          exit $code
+      - if: matrix.part == 'source' && !cancelled()
+        run: pnpm test:plugins
+      - if: matrix.part == 'build'
+        run: pnpm build && pnpm build:plugins
+      - if: matrix.part == 'build' && !cancelled()
+        run: |
+          npx tape ./scripts/test/smoke.test.js | tail -5
+          TESTENV=prod npx tape "./tests/**/*.test.js" > tap.txt && code=0 || code=$?
+          grep '^not ok' tap.txt | head -60
+          grep -E '^# (tests|pass|fail)' tap.txt
+          exit $code
+      - if: matrix.part == 'build' && !cancelled()
+        run: pnpm testb:plugins
+      - if: matrix.part == 'build' && !cancelled()
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 18.0.0
+      - if: matrix.part == 'build' && !cancelled()
+        run: node scripts/test/runtime.js

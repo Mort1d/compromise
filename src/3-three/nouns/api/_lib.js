@@ -51,8 +51,9 @@ const replaceRoot = function (m, root, words, str) {
   const tags = terms.map(term => Array.from(term.tags))
   terms.forEach(term => (term.tags = new Set()))
   retag(found, ['index'])
-  // but keep the tags it had
+  // but keep the tags it had, and keep it one noun
   found.terms().forEach((term, i) => term.tag(tags[i]))
+  setChunk(found)
   return last
 }
 
